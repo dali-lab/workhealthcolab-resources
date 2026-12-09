@@ -9,6 +9,8 @@ export type Resource = {
   category: string | null;
   contact: string | null;
   resource_type: string | null;
+  /** For every state, rather than this one in particular. */
+  all_states: boolean;
   tags: string[];
   host: string | null;
 };
@@ -26,7 +28,7 @@ export async function statesInUse(): Promise<UsStateCode[]> {
 export async function listResources(state: UsStateCode | null): Promise<Resource[]> {
   const rows = await prisma.publicResource.findMany({
     where: state ? { OR: [{ all_states: true }, { states: { has: state } }] } : {},
-    select: { id: true, title: true, url: true, description: true, category: true, contact: true, resource_type: true, tags: true },
+    select: { id: true, title: true, url: true, description: true, category: true, contact: true, resource_type: true, all_states: true, tags: true },
     orderBy: { title: "asc" },
   });
   return rows.map((row) => ({ ...row, host: row.url ? hostOf(row.url) : null }));
