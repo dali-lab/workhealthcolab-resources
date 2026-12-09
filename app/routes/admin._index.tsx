@@ -91,6 +91,7 @@ export default function AdminResources({ loaderData }: Route.ComponentProps) {
                     <Link to={`/admin/${r.id}`} className="font-semibold hover:text-brand hover:underline">
                       {r.title}
                     </Link>
+                    {r.url && (
                     <a
                       href={r.url}
                       target="_blank"
@@ -101,6 +102,7 @@ export default function AdminResources({ loaderData }: Route.ComponentProps) {
                       <ExternalLink size={12} aria-hidden className="flex-none" />
                       <span className="sr-only">(opens in a new tab)</span>
                     </a>
+                    )}
                   </td>
                   <td className="max-w-[220px] px-3 py-3 text-[14px] text-ink-soft">{r.category ?? "—"}</td>
                   <td className="max-w-[240px] px-3 py-3 text-[14px] text-ink-soft">{r.tags.join(", ") || "—"}</td>

@@ -21,7 +21,7 @@ function db() {
 // The same fields and rules as the hub's resource form.
 export type ResourceInput = {
   title: string;
-  url: string;
+  url: string | null;
   description: string | null;
   category: string | null;
   contact: string | null;
@@ -104,8 +104,8 @@ export async function parseResource(form: FormData): Promise<{ input: ResourceIn
 
   // People paste "example.org/help"; assume https.
   if (url && !/^[a-z][a-z0-9+.-]*:/i.test(url)) url = `https://${url}`;
-  if (!url) errors.url = "Enter the link.";
-  else {
+  // Optional: some resources, like phone hotlines, have no website.
+  if (url) {
     try {
       const parsed = new URL(url);
       if (parsed.protocol !== "https:" && parsed.protocol !== "http:") errors.url = "Use a web link (https://…).";
@@ -126,7 +126,7 @@ export async function parseResource(form: FormData): Promise<{ input: ResourceIn
   const picked = form.getAll("tags").map(String).filter((id) => UUID.test(id));
   const tags = picked.length ? await db().resourceTag.findMany({ where: { id: { in: picked } }, select: { id: true } }) : [];
   return {
-    input: { title, url, description, category, contact, resource_type, resource_status, tagIds: tags.map((t) => t.id) },
+    input: { title, url: url || null, description, category, contact, resource_type, resource_status, tagIds: tags.map((t) => t.id) },
     errors: null,
   };
 }

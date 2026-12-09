@@ -5,7 +5,7 @@ import { RESOURCE_TYPES } from "~/lib/resources";
 
 type Values = {
   title: string;
-  url: string;
+  url: string | null;
   description: string | null;
   category: string | null;
   contact: string | null;
@@ -34,8 +34,8 @@ export function ResourceForm({
       <Field label="Title" name="title" error={errors.title}>
         <input id="title" name="title" defaultValue={values?.title} maxLength={200} aria-invalid={errors.title ? true : undefined} aria-describedby={errors.title ? "title-error" : undefined} className="input" />
       </Field>
-      <Field label="Link" name="url" error={errors.url}>
-        <input id="url" name="url" type="url" inputMode="url" defaultValue={values?.url} placeholder="https://…" aria-invalid={errors.url ? true : undefined} aria-describedby={errors.url ? "url-error" : undefined} className="input" />
+      <Field label="Link" name="url" optional error={errors.url}>
+        <input id="url" name="url" type="url" inputMode="url" defaultValue={values?.url ?? ""} placeholder="https://…" aria-invalid={errors.url ? true : undefined} aria-describedby={errors.url ? "url-error" : undefined} className="input" />
       </Field>
       <Field label="Description" name="description" optional error={errors.description} hint="A line or two on what it offers and who it's for.">
         <textarea id="description" name="description" rows={5} maxLength={1000} defaultValue={values?.description ?? ""} aria-invalid={errors.description ? true : undefined} aria-describedby={errors.description ? "description-error" : "description-hint"} className="input h-auto py-2 leading-snug" />
