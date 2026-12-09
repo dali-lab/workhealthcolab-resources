@@ -1,18 +1,30 @@
 import { Form, Link, useNavigation } from "react-router";
+import { RESOURCE_TYPES } from "~/lib/resources";
 
 // The add/edit form in the admin portal.
 
-type Values = { title: string; url: string; description: string | null; tagIds: string[] };
-type Errors = Partial<Record<"title" | "url" | "description", string>>;
+type Values = {
+  title: string;
+  url: string;
+  description: string | null;
+  category: string | null;
+  contact: string | null;
+  resource_type: string | null;
+  resource_status: string | null;
+  tagIds: string[];
+};
+type Errors = Partial<Record<"title" | "url" | "description" | "category" | "contact" | "resource_type" | "resource_status", string>>;
 
 export function ResourceForm({
   values,
   tags,
+  categories,
   errors = {},
   submitLabel,
 }: {
   values?: Values;
   tags: { id: string; name: string }[];
+  categories: string[];
   errors?: Errors;
   submitLabel: string;
 }) {
@@ -26,7 +38,34 @@ export function ResourceForm({
         <input id="url" name="url" type="url" inputMode="url" defaultValue={values?.url} placeholder="https://…" aria-invalid={errors.url ? true : undefined} aria-describedby={errors.url ? "url-error" : undefined} className="input" />
       </Field>
       <Field label="Description" name="description" optional error={errors.description} hint="A line or two on what it offers and who it's for.">
-        <textarea id="description" name="description" rows={3} maxLength={1000} defaultValue={values?.description ?? ""} aria-invalid={errors.description ? true : undefined} aria-describedby={errors.description ? "description-error" : "description-hint"} className="input h-auto py-2 leading-snug" />
+        <textarea id="description" name="description" rows={5} maxLength={1000} defaultValue={values?.description ?? ""} aria-invalid={errors.description ? true : undefined} aria-describedby={errors.description ? "description-error" : "description-hint"} className="input h-auto py-2 leading-snug" />
+      </Field>
+
+      <div className="grid grid-cols-1 items-start gap-x-4 gap-y-5 sm:grid-cols-2">
+        <Field label="Category" name="category" optional error={errors.category} hint="Pick one in use or type a new one.">
+          <input id="category" name="category" list="category-options" maxLength={100} defaultValue={values?.category ?? ""} placeholder="e.g. Employment" aria-invalid={errors.category ? true : undefined} aria-describedby={errors.category ? "category-error" : "category-hint"} className="input" />
+          <datalist id="category-options">
+            {categories.map((c) => (
+              <option key={c} value={c} />
+            ))}
+          </datalist>
+        </Field>
+        <Field label="Resource type" name="resource_type" optional error={errors.resource_type}>
+          <select id="resource_type" name="resource_type" defaultValue={values?.resource_type ?? ""} aria-invalid={errors.resource_type ? true : undefined} aria-describedby={errors.resource_type ? "resource_type-error" : undefined} className="input">
+            <option value="">—</option>
+            {RESOURCE_TYPES.map((t) => (
+              <option key={t} value={t}>
+                {t}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Status" name="resource_status" optional error={errors.resource_status}>
+          <input id="resource_status" name="resource_status" maxLength={100} defaultValue={values?.resource_status ?? ""} aria-invalid={errors.resource_status ? true : undefined} aria-describedby={errors.resource_status ? "resource_status-error" : undefined} className="input" />
+        </Field>
+      </div>
+      <Field label="Phone number/contact information" name="contact" optional error={errors.contact}>
+        <textarea id="contact" name="contact" rows={3} maxLength={500} defaultValue={values?.contact ?? ""} aria-invalid={errors.contact ? true : undefined} aria-describedby={errors.contact ? "contact-error" : undefined} className="input h-auto py-2 leading-snug" />
       </Field>
 
       <fieldset>
