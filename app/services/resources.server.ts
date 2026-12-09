@@ -3,13 +3,13 @@ import { prisma } from "./db.server";
 export type Resource = {
   id: string;
   title: string;
-  url: string;
+  url: string | null;
   description: string | null;
   category: string | null;
   contact: string | null;
   resource_type: string | null;
   tags: string[];
-  host: string;
+  host: string | null;
 };
 
 /** Every approved resource, A to Z. (The view only ever returns approved ones.) */
@@ -18,7 +18,7 @@ export async function listResources(): Promise<Resource[]> {
     select: { id: true, title: true, url: true, description: true, category: true, contact: true, resource_type: true, tags: true },
     orderBy: { title: "asc" },
   });
-  return rows.map((row) => ({ ...row, host: hostOf(row.url) }));
+  return rows.map((row) => ({ ...row, host: row.url ? hostOf(row.url) : null }));
 }
 
 /** Every category in use, most resources first, with how many are in it. */
@@ -46,7 +46,7 @@ export function searchResources(resources: Resource[], q: string, category: stri
     if (category && r.category !== category) return false;
     if (tag && !r.tags.includes(tag)) return false;
     if (words.length === 0) return true;
-    const text = normalize(`${r.title} ${r.description ?? ""} ${r.category ?? ""} ${r.contact ?? ""} ${r.host} ${r.tags.join(" ")}`);
+    const text = normalize(`${r.title} ${r.description ?? ""} ${r.category ?? ""} ${r.contact ?? ""} ${r.host ?? ""} ${r.tags.join(" ")}`);
     return words.every((word) => text.includes(word));
   });
 }

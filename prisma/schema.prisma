@@ -24,7 +24,7 @@ datasource db {
 model PublicResource {
   id          String   @id @db.Uuid
   title       String
-  url         String
+  url         String?
   description String?
   updated_at  DateTime
   // Tag names, A to Z.
@@ -44,7 +44,7 @@ model PublicResource {
 model Resource {
   id               String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   title            String
-  url              String
+  url              String?
   description      String?
   // From the partner's resource sheet, as entered (see the hub's schema).
   category         String?

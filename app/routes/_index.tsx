@@ -201,21 +201,16 @@ export default function Library({ loaderData }: Route.ComponentProps) {
 function ResourceCard({ resource }: { resource: Resource }) {
   return (
     <li>
-      {/* The whole card is the link. */}
-      <a
-        href={resource.url}
-        target="_blank"
-        rel="noreferrer noopener"
-        className="group flex h-full flex-col gap-2 rounded-2xl border border-line bg-white p-6 transition-colors duration-150 hover:border-brand focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-200"
-      >
+      {/* The whole card is the link, when there is one (hotlines have only a phone number). */}
+      <CardShell url={resource.url}>
         {resource.category && (
           <span className="self-start rounded-full bg-brand-soft px-2.5 py-1 text-[13px] font-semibold text-brand">{resource.category}</span>
         )}
         <span className="flex items-start justify-between gap-3">
           <span className="text-[18px] leading-snug font-semibold group-hover:text-brand">{resource.title}</span>
-          <ArrowUpRight size={18} strokeWidth={2.2} aria-hidden className="mt-0.5 flex-none text-ink-muted group-hover:text-brand" />
+          {resource.url && <ArrowUpRight size={18} strokeWidth={2.2} aria-hidden className="mt-0.5 flex-none text-ink-muted group-hover:text-brand" />}
         </span>
-        <span className="truncate text-[14px] font-medium text-brand">{resource.host}</span>
+        {resource.host && <span className="truncate text-[14px] font-medium text-brand">{resource.host}</span>}
         {resource.description && <span className="mt-1 text-[16px] leading-relaxed">{resource.description}</span>}
         {resource.contact && (
           <span className="mt-1 flex items-start gap-2 text-[15px] leading-relaxed">
@@ -240,9 +235,24 @@ function ResourceCard({ resource }: { resource: Resource }) {
             ))}
           </span>
         )}
-        <span className="sr-only">(opens in a new tab)</span>
-      </a>
+        {resource.url && <span className="sr-only">(opens in a new tab)</span>}
+      </CardShell>
     </li>
+  );
+}
+
+function CardShell({ url, children }: { url: string | null; children: React.ReactNode }) {
+  const className = "group flex h-full flex-col gap-2 rounded-2xl border border-line bg-white p-6";
+  if (!url) return <div className={className.replace("group ", "")}>{children}</div>;
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noreferrer noopener"
+      className={`${className} transition-colors duration-150 hover:border-brand focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-200`}
+    >
+      {children}
+    </a>
   );
 }
 
