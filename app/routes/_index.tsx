@@ -73,7 +73,6 @@ export default function Library({ loaderData }: Route.ComponentProps) {
   const choosing = !unavailable && states.length > 0 && !state;
   return (
     <div className="flex min-h-screen flex-col">
-      <CrisisLine />
       {choosing ? <ChooseState states={states} lastState={loaderData.lastState} /> : <Results {...loaderData} />}
       <footer className="mt-auto bg-ink text-white">
         <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-4 px-6 py-9">
@@ -92,32 +91,6 @@ export default function Library({ loaderData }: Route.ComponentProps) {
         </div>
       </footer>
     </div>
-  );
-}
-
-/** On every page, above everything: someone in crisis shouldn't have to search. */
-function CrisisLine() {
-  const number = "font-bold text-white underline underline-offset-2";
-  return (
-    <aside aria-label="Crisis help" className="bg-ink text-white">
-      <p className="mx-auto flex max-w-[1280px] flex-wrap items-center gap-x-4 gap-y-1 px-6 py-2.5 text-[15px]">
-        <strong className="font-bold">In crisis?</strong>
-        <span>
-          Call or text{" "}
-          <a href="tel:988" className={number}>
-            988
-          </a>
-          , any time. Veterans: call 988, then press 1.
-        </span>
-        <span className="text-line-strong">
-          In an emergency, call{" "}
-          <a href="tel:911" className={number}>
-            911
-          </a>
-          .
-        </span>
-      </p>
-    </aside>
   );
 }
 
