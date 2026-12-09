@@ -67,3 +67,16 @@ export function statesLabel(resource: { all_states: boolean; states: readonly st
   if (names.length <= max) return names.join(", ");
   return `${names.slice(0, max).join(", ")} +${names.length - max}`;
 }
+
+/**
+ * The number to offer as a "Call" button, from contact text people typed
+ * freely: the first full US number ("P: (800) 479-6151"), or a three-digit
+ * line such as 988 or 211. Null when there's nothing safe to dial.
+ */
+export function phoneIn(contact: string | null): { label: string; href: string } | null {
+  if (!contact) return null;
+  const full = contact.match(/(?:\+?1[\s.-]?)?\(?(\d{3})\)?[\s.-]?(\d{3})[\s.-](\d{4})(?!\d)/);
+  if (full) return { label: `(${full[1]}) ${full[2]}-${full[3]}`, href: `tel:+1${full[1]}${full[2]}${full[3]}` };
+  const short = contact.match(/(?<![\d-])(988|211|911)(?![\d-])/);
+  return short ? { label: short[1], href: `tel:${short[1]}` } : null;
+}
