@@ -1,4 +1,5 @@
 import { ArrowUpRight, ChevronDown, Phone, Search } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { Form, Link, data, useNavigation, useSubmit } from "react-router";
 import { STATE_NAMES, US_STATES, isStateCode, phoneIn } from "~/lib/resources";
 import { categoriesOf, listResources, searchResources, statesInUse, tagsOf, type Resource } from "~/services/resources.server";
@@ -141,7 +142,7 @@ function ChooseState({ states, lastState }: { states: string[]; lastState: strin
               </label>
               <div className="flex flex-wrap gap-3">
                 <StateSelect options={options} value={lastState} className="flex-[1_1_260px]" />
-                <button type="submit" className="h-14 rounded-[10px] bg-brand px-6 text-[17px] font-semibold text-white hover:bg-brand-dark focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-200">
+                <button type="submit" className="h-14 flex-[1_1_auto] rounded-[10px] sm:flex-none bg-brand px-6 text-[17px] font-semibold text-white hover:bg-brand-dark focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-200">
                   Show resources
                 </button>
               </div>
@@ -283,7 +284,7 @@ function Results({ q, state, category, tag, categories, tags, total, resources, 
                 name="q"
                 type="search"
                 defaultValue={q}
-                placeholder={stateName ? `Search ${stateName}, e.g. “food” or “quit smoking”` : "Search resources, e.g. “benefits” or “accommodation”"}
+                placeholder={stateName ? `Search ${stateName}, e.g. “food”` : "Search, e.g. “benefits”"}
                 className="h-14 w-full rounded-[10px] border border-line-strong bg-white pr-4 pl-[50px] text-[17px] placeholder:text-ink-muted focus:outline-3 focus:outline-offset-2 focus:outline-brand-200"
               />
             </div>
@@ -351,8 +352,18 @@ function Results({ q, state, category, tag, categories, tags, total, resources, 
 }
 
 function CategoryLink({ to, selected, name, count }: { to: string; selected: boolean; name: string; count: number }) {
+  // On a phone the categories are one row to swipe: keep the chosen one in view.
+  const ref = useRef<HTMLAnchorElement>(null);
+  useEffect(() => {
+    const link = ref.current;
+    const row = link?.parentElement;
+    if (!selected || !link || !row) return;
+    // Moves the row sideways only, never the page.
+    row.scrollLeft += link.getBoundingClientRect().left - row.getBoundingClientRect().left - (row.clientWidth - link.offsetWidth) / 2;
+  }, [selected]);
   return (
     <Link
+      ref={ref}
       to={to}
       preventScrollReset
       aria-current={selected ? "true" : undefined}
