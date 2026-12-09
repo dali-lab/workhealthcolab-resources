@@ -1,4 +1,4 @@
-import { ArrowUpRight, MapPin, Phone, Search } from "lucide-react";
+import { ArrowUpRight, ChevronDown, MapPin, Phone, Search } from "lucide-react";
 import { STATE_NAMES, US_STATES, isStateCode } from "~/lib/resources";
 import { Form, Link, data, useNavigation, useSubmit } from "react-router";
 import { categoriesOf, listResources, searchResources, statesInUse, tagsOf, type Resource } from "~/services/resources.server";
@@ -123,7 +123,7 @@ export default function Library({ loaderData }: Route.ComponentProps) {
             className="relative -mt-10 flex flex-wrap items-center gap-4 rounded-2xl border border-line bg-white px-6 py-5 shadow-[0_12px_32px_rgba(30,48,66,0.10)]"
           >
             {stateOptions.length > 0 && (
-              <div className="flex-[0_1_220px]">
+              <div className="relative flex-[0_1_240px]">
                 <label htmlFor="state" className="sr-only">
                   Your state
                 </label>
@@ -132,7 +132,8 @@ export default function Library({ loaderData }: Route.ComponentProps) {
                   name="state"
                   key={state ?? ""}
                   defaultValue={state ?? ""}
-                  className="h-14 w-full rounded-[10px] border border-line-strong bg-canvas px-4 text-[17px] font-semibold focus:outline-3 focus:outline-offset-2 focus:outline-brand-200"
+                  // Our own arrow: the native one sits tight against the edge.
+                  className="h-14 w-full appearance-none rounded-[10px] border border-line-strong bg-canvas pr-11 pl-4 text-[17px] font-semibold focus:outline-3 focus:outline-offset-2 focus:outline-brand-200"
                 >
                   <option value="">Choose your state</option>
                   {stateOptions.map(([code, name]) => (
@@ -141,6 +142,7 @@ export default function Library({ loaderData }: Route.ComponentProps) {
                     </option>
                   ))}
                 </select>
+                <ChevronDown size={20} strokeWidth={2.2} aria-hidden className="pointer-events-none absolute top-[18px] right-4 text-brand" />
               </div>
             )}
             <div className="relative min-w-0 flex-[1_1_360px]">
