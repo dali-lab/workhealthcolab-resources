@@ -33,6 +33,9 @@ model PublicResource {
   category      String?
   contact       String?
   resource_type String?
+  // Where it applies: every state, or these (postal codes).
+  all_states    Boolean
+  states        String[]
 
   @@map("public_resources")
 }
@@ -40,6 +43,60 @@ model PublicResource {
 // Everything below is used only by the admin portal (/admin), as the role
 // resources_admin (ADMIN_DATABASE_URL). The tables have more columns in the
 // hub (who added and reviewed a resource); the portal doesn't touch those.
+
+// US states, by postal code (as in the hub; names are in app/lib/resources.ts).
+enum UsState {
+  AL
+  AK
+  AZ
+  AR
+  CA
+  CO
+  CT
+  DE
+  FL
+  GA
+  HI
+  ID
+  IL
+  IN
+  IA
+  KS
+  KY
+  LA
+  ME
+  MD
+  MA
+  MI
+  MN
+  MS
+  MO
+  MT
+  NE
+  NV
+  NH
+  NJ
+  NM
+  NY
+  NC
+  ND
+  OH
+  OK
+  OR
+  PA
+  RI
+  SC
+  SD
+  TN
+  TX
+  UT
+  VT
+  VA
+  WA
+  WV
+  WI
+  WY
+}
 
 model Resource {
   id               String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
@@ -51,6 +108,9 @@ model Resource {
   contact          String?
   resource_type    String?
   resource_status  String?
+  // Where it applies: every state, or the ones listed.
+  all_states       Boolean           @default(false)
+  states           UsState[]         @default([])
   status           ResourceStatus    @default(PENDING)
   rejection_reason String?
   reviewed_at      DateTime?

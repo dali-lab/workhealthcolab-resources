@@ -1,3 +1,4 @@
+import { isStateCode, type UsStateCode } from "~/lib/resources";
 import { prisma } from "./db.server";
 
 export type Resource = {
@@ -12,9 +13,19 @@ export type Resource = {
   host: string | null;
 };
 
-/** Every approved resource, A to Z. (The view only ever returns approved ones.) */
-export async function listResources(): Promise<Resource[]> {
+/** The states that have resources of their own, as codes. Empty while no resource names a state. */
+export async function statesInUse(): Promise<UsStateCode[]> {
+  const rows = await prisma.$queryRaw<{ code: string }[]>`SELECT DISTINCT unnest("states") AS code FROM "public_resources"`;
+  return rows.map((row) => row.code).filter(isStateCode);
+}
+
+/**
+ * Approved resources, A to Z (the view only ever returns approved ones): those
+ * for one state, which includes the ones for every state, or with no state all of them.
+ */
+export async function listResources(state: UsStateCode | null): Promise<Resource[]> {
   const rows = await prisma.publicResource.findMany({
+    where: state ? { OR: [{ all_states: true }, { states: { has: state } }] } : {},
     select: { id: true, title: true, url: true, description: true, category: true, contact: true, resource_type: true, tags: true },
     orderBy: { title: "asc" },
   });
