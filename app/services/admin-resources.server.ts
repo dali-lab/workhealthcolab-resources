@@ -1,5 +1,6 @@
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "~/generated/prisma/client";
+import { RESOURCE_TYPES } from "~/lib/resources";
 import { adminDatabaseUrl } from "./admin.server";
 
 // What the admin portal does to resources. It uses its own database
@@ -16,10 +17,28 @@ function db() {
   return globalForDb.__adminPrisma;
 }
 
-export type ResourceInput = { title: string; url: string; description: string | null; tagIds: string[] };
-export type FieldErrors = Partial<Record<"title" | "url" | "description", string>>;
+// Besides title, link and tags, the partner sheet's columns, as free text.
+// The same fields and rules as the hub's resource form.
+export type ResourceInput = {
+  title: string;
+  url: string;
+  description: string | null;
+  category: string | null;
+  contact: string | null;
+  resource_type: string | null;
+  resource_status: string | null;
+  tagIds: string[];
+};
+export type ResourceField = "title" | "url" | "description" | "category" | "contact" | "resource_type" | "resource_status";
+export type FieldErrors = Partial<Record<ResourceField, string>>;
 
 const withTags = { taggings: { select: { tag: { select: { id: true, name: true } } } } } as const;
+
+/** The categories in use, A to Z: the form suggests them. */
+export async function listCategories() {
+  const rows = await db().resource.findMany({ where: { category: { not: null } }, select: { category: true }, distinct: ["category"] });
+  return rows.map((r) => r.category!).sort((a, b) => a.localeCompare(b));
+}
 
 /** Every resource, whatever its status, A to Z. */
 export function listAllResources() {
@@ -73,6 +92,11 @@ export async function parseResource(form: FormData): Promise<{ input: ResourceIn
   const title = String(form.get("title") ?? "").trim();
   let url = String(form.get("url") ?? "").trim();
   const description = String(form.get("description") ?? "").trim() || null;
+  const category = String(form.get("category") ?? "").trim() || null;
+  // Contact keeps its line breaks ("Call: 988\nText: 838255").
+  const contact = String(form.get("contact") ?? "").replace(/\r\n/g, "\n").trim() || null;
+  const resource_type = String(form.get("resource_type") ?? "").trim() || null;
+  const resource_status = String(form.get("resource_status") ?? "").trim() || null;
   const errors: FieldErrors = {};
 
   if (!title) errors.title = "Enter a title.";
@@ -92,12 +116,19 @@ export async function parseResource(form: FormData): Promise<{ input: ResourceIn
   }
 
   if (description && description.length > 1000) errors.description = "Keep the description under 1,000 characters.";
+  if (category && category.length > 100) errors.category = "Keep the category under 100 characters.";
+  if (contact && contact.length > 500) errors.contact = "Keep the contact information under 500 characters.";
+  if (resource_type && !(RESOURCE_TYPES as readonly string[]).includes(resource_type)) errors.resource_type = "Pick a resource type from the list.";
+  if (resource_status && resource_status.length > 100) errors.resource_status = "Keep the status under 100 characters.";
   if (Object.keys(errors).length) return { input: null, errors };
 
   // Only tags that exist.
   const picked = form.getAll("tags").map(String).filter((id) => UUID.test(id));
   const tags = picked.length ? await db().resourceTag.findMany({ where: { id: { in: picked } }, select: { id: true } }) : [];
-  return { input: { title, url, description, tagIds: tags.map((t) => t.id) }, errors: null };
+  return {
+    input: { title, url, description, category, contact, resource_type, resource_status, tagIds: tags.map((t) => t.id) },
+    errors: null,
+  };
 }
 
 // Tags: a fixed list, so they stay consistent. The same rules as the hub.

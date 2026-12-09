@@ -2,21 +2,26 @@ import { useState } from "react";
 import { Form, data, redirect } from "react-router";
 import { ResourceForm } from "~/components/resource-form";
 import { requireAdmin } from "~/services/admin.server";
-import { deleteResource, getResource, listTags, parseResource, updateResource } from "~/services/admin-resources.server";
+import { deleteResource, getResource, listCategories, listTags, parseResource, updateResource } from "~/services/admin-resources.server";
 import type { Route } from "./+types/admin.$id";
 
 // Edit one resource, or delete it.
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   await requireAdmin(request);
-  const [resource, tags] = await Promise.all([getResource(params.id), listTags()]);
+  const [resource, tags, categories] = await Promise.all([getResource(params.id), listTags(), listCategories()]);
   if (!resource) throw new Response("Not Found", { status: 404 });
   return {
     tags,
+    categories,
     resource: {
       title: resource.title,
       url: resource.url,
       description: resource.description,
+      category: resource.category,
+      contact: resource.contact,
+      resource_type: resource.resource_type,
+      resource_status: resource.resource_status,
       tagIds: resource.taggings.map((t) => t.tag.id),
     },
   };
@@ -41,7 +46,7 @@ export default function EditResource({ loaderData, actionData }: Route.Component
   return (
     <div className="mx-auto max-w-[640px]">
       <h1 className="mb-6 text-2xl font-semibold tracking-tight">Edit resource</h1>
-      <ResourceForm values={loaderData.resource} tags={loaderData.tags} errors={actionData?.errors} submitLabel="Save" />
+      <ResourceForm values={loaderData.resource} tags={loaderData.tags} categories={loaderData.categories} errors={actionData?.errors} submitLabel="Save" />
 
       <section aria-labelledby="delete" className="mt-6 rounded-2xl border border-line bg-white p-6">
         <h2 id="delete" className="text-[17px] font-semibold">

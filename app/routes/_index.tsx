@@ -1,12 +1,12 @@
-import { ArrowUpRight, Search } from "lucide-react";
+import { ArrowUpRight, MapPin, Phone, Search } from "lucide-react";
 import { Form, Link, data, useNavigation, useSubmit } from "react-router";
-import { listResources, searchResources, tagsOf, type Resource } from "~/services/resources.server";
+import { categoriesOf, listResources, searchResources, tagsOf, type Resource } from "~/services/resources.server";
 import type { Route } from "./+types/_index";
 
 // The resource library: every resource Work Health CoLab has approved, with
-// search and tag filters. The list comes ready from the server, the search box
-// is a plain form (?q=…) and each tag is a link (?tag=…), so the page works
-// before, or without, JavaScript.
+// search and category (and tag) filters. The list comes ready from the server,
+// the search box is a plain form (?q=…) and each category or tag is a link
+// (?category=…, ?tag=…), so the page works before, or without, JavaScript.
 
 const CONTACT_EMAIL = "info@workhealthcolab.com";
 
@@ -25,24 +25,32 @@ export async function loader({ request }: Route.LoaderArgs) {
   const q = params.get("q")?.trim() ?? "";
   try {
     const all = await listResources();
+    const categories = categoriesOf(all);
     const tags = tagsOf(all);
-    // A tag that's since been renamed or removed filters nothing.
+    // A category or tag that's since been renamed or removed filters nothing.
+    const category = categories.some((c) => c.name === params.get("category")) ? params.get("category") : null;
     const tag = tags.some((t) => t.name === params.get("tag")) ? params.get("tag") : null;
-    return { q, tag, tags, total: all.length, resources: searchResources(all, q, tag), unavailable: false };
+    const resources = searchResources(all, q, category, tag);
+    return { q, category, tag, categories, tags, total: all.length, resources, unavailable: false };
   } catch (error) {
     console.error("[resources] couldn't read the library", error);
-    return data({ q, tag: null, tags: [], total: 0, resources: [] as Resource[], unavailable: true }, { status: 503 });
+    return data(
+      { q, category: null, tag: null, categories: [], tags: [], total: 0, resources: [] as Resource[], unavailable: true },
+      { status: 503 },
+    );
   }
 }
 
 export default function Library({ loaderData }: Route.ComponentProps) {
-  const { q, tag, tags, total, resources, unavailable } = loaderData;
-  const filtered = Boolean(q || tag);
-  // A tag link keeps what's typed in search.
-  const tagLink = (name: string | null) => {
+  const { q, category, tag, categories, tags, total, resources, unavailable } = loaderData;
+  const filtered = Boolean(q || category || tag);
+  // A filter link keeps what's typed in search and the other filter.
+  const filterLink = (change: { category?: string | null; tag?: string | null }) => {
+    const next = { category, tag, ...change };
     const params = new URLSearchParams();
     if (q) params.set("q", q);
-    if (name) params.set("tag", name);
+    if (next.category) params.set("category", next.category);
+    if (next.tag) params.set("tag", next.tag);
     const query = params.toString();
     return query ? `/?${query}` : "/";
   };
@@ -54,7 +62,7 @@ export default function Library({ loaderData }: Route.ComponentProps) {
     <div className="flex min-h-screen flex-col">
       <header className="relative overflow-hidden bg-brand text-white">
         <Decoration />
-        <div className="relative mx-auto max-w-[1080px] px-6">
+        <div className="relative mx-auto max-w-[1360px] px-6">
           <div className="flex min-h-[72px] flex-wrap items-center justify-between gap-3">
             <Link to="/" className="flex min-h-11 items-center gap-2.5">
               <img src="/colab-logo.png" alt="" className="size-[34px] rounded-[9px] bg-white" />
@@ -84,7 +92,7 @@ export default function Library({ loaderData }: Route.ComponentProps) {
       </header>
 
       <main className="flex-1">
-        <div className="mx-auto flex max-w-[1080px] flex-col gap-10 px-6 pb-[72px]">
+        <div className="mx-auto flex max-w-[1360px] flex-col gap-10 px-6 pb-[72px]">
           <Form
             method="get"
             role="search"
@@ -93,6 +101,7 @@ export default function Library({ loaderData }: Route.ComponentProps) {
             className="relative -mt-10 flex flex-wrap items-center gap-4 rounded-2xl border border-line bg-white px-6 py-5 shadow-[0_12px_32px_rgba(30,48,66,0.10)]"
           >
             <div className="relative min-w-0 flex-[1_1_360px]">
+              {category && <input type="hidden" name="category" value={category} />}
               {tag && <input type="hidden" name="tag" value={tag} />}
               <label htmlFor="q" className="sr-only">
                 Search resources
@@ -112,13 +121,25 @@ export default function Library({ loaderData }: Route.ComponentProps) {
             </p>
           </Form>
 
-          {tags.length > 0 && (
-            <nav aria-label="Filter by tag" className="-mt-4 flex flex-wrap gap-2">
-              <TagLink to={tagLink(null)} selected={!tag}>
-                All
+          {categories.length > 0 && (
+            <nav aria-label="Filter by category" className="-mt-4 flex flex-wrap gap-2">
+              <TagLink to={filterLink({ category: null })} selected={!category}>
+                All <span className={category ? "text-ink-muted" : "text-brand-soft"}>· {total}</span>
               </TagLink>
+              {categories.map((c) => (
+                <TagLink key={c.name} to={filterLink({ category: c.name })} selected={category === c.name}>
+                  {c.name} <span className={category === c.name ? "text-brand-soft" : "text-ink-muted"}>· {c.count}</span>
+                </TagLink>
+              ))}
+            </nav>
+          )}
+
+          {/* Tags only help once there's more than one to pick from. */}
+          {tags.length > 1 && (
+            <nav aria-label="Filter by tag" className="-mt-6 flex flex-wrap items-center gap-2">
+              <span className="text-[14px] font-semibold text-ink-muted">Tags:</span>
               {tags.map((t) => (
-                <TagLink key={t.name} to={tagLink(t.name)} selected={tag === t.name}>
+                <TagLink key={t.name} small to={filterLink({ tag: tag === t.name ? null : t.name })} selected={tag === t.name}>
                   {t.name}
                 </TagLink>
               ))}
@@ -131,18 +152,24 @@ export default function Library({ loaderData }: Route.ComponentProps) {
             <Notice title="No resources yet" text="Resources will be listed here as our team approves them." />
           ) : resources.length === 0 ? (
             <Notice
-              title={q ? "Nothing matches that search" : "No resources with this tag"}
-              text={q ? (tag ? `Check the spelling, try fewer words, or look outside “${tag}”.` : "Check the spelling, or try fewer words.") : "Pick another tag, or see everything."}
+              title={q ? "Nothing matches that search" : "No resources match these filters"}
+              text={
+                q
+                  ? category || tag
+                    ? `Check the spelling, try fewer words, or look outside “${category ?? tag}”.`
+                    : "Check the spelling, or try fewer words."
+                  : "Pick another category, or see everything."
+              }
             >
               <Link
                 to="/"
                 className="mt-2 inline-flex h-11 items-center rounded-lg border border-line-strong bg-white px-4 text-[15px] font-semibold hover:bg-canvas"
               >
-                {tag ? "Show all resources" : "Clear search"}
+                {category || tag ? "Show all resources" : "Clear search"}
               </Link>
             </Notice>
           ) : (
-            <ul className="grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-5">
+            <ul className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-5">
               {resources.map((resource) => (
                 <ResourceCard key={resource.id} resource={resource} />
               ))}
@@ -152,7 +179,7 @@ export default function Library({ loaderData }: Route.ComponentProps) {
       </main>
 
       <footer className="bg-ink text-white">
-        <div className="mx-auto flex max-w-[1080px] flex-wrap items-center justify-between gap-4 px-6 py-9">
+        <div className="mx-auto flex max-w-[1360px] flex-wrap items-center justify-between gap-4 px-6 py-9">
           <div>
             <p className="text-[17px] font-semibold">Know a resource that should be here?</p>
             <p className="mt-1 text-[15px] leading-relaxed text-line-strong">
@@ -181,16 +208,33 @@ function ResourceCard({ resource }: { resource: Resource }) {
         rel="noreferrer noopener"
         className="group flex h-full flex-col gap-2 rounded-2xl border border-line bg-white p-6 transition-colors duration-150 hover:border-brand focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-200"
       >
+        {resource.category && (
+          <span className="self-start rounded-full bg-brand-soft px-2.5 py-1 text-[13px] font-semibold text-brand">{resource.category}</span>
+        )}
         <span className="flex items-start justify-between gap-3">
           <span className="text-[18px] leading-snug font-semibold group-hover:text-brand">{resource.title}</span>
           <ArrowUpRight size={18} strokeWidth={2.2} aria-hidden className="mt-0.5 flex-none text-ink-muted group-hover:text-brand" />
         </span>
         <span className="truncate text-[14px] font-medium text-brand">{resource.host}</span>
         {resource.description && <span className="mt-1 text-[16px] leading-relaxed">{resource.description}</span>}
-        {resource.tags.length > 0 && (
-          <span className="mt-auto flex flex-wrap gap-1.5 pt-2">
+        {resource.contact && (
+          <span className="mt-1 flex items-start gap-2 text-[15px] leading-relaxed">
+            <Phone size={16} strokeWidth={2.2} aria-hidden className="mt-1 flex-none text-ink-muted" />
+            <span className="sr-only">Contact: </span>
+            <span className="whitespace-pre-line">{resource.contact}</span>
+          </span>
+        )}
+        {(resource.resource_type || resource.tags.length > 0) && (
+          <span className="mt-auto flex flex-wrap items-center gap-1.5 pt-3">
+            {resource.resource_type && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-line-strong px-2.5 py-1 text-[13px] font-medium text-ink-soft">
+                <MapPin size={13} strokeWidth={2.2} aria-hidden />
+                <span className="sr-only">Covers: </span>
+                {resource.resource_type}
+              </span>
+            )}
             {resource.tags.map((name) => (
-              <span key={name} className="rounded-full bg-brand-soft px-2.5 py-1 text-[13px] font-medium text-brand">
+              <span key={name} className="rounded-full border border-line-strong px-2.5 py-1 text-[13px] font-medium text-ink-soft">
                 {name}
               </span>
             ))}
@@ -202,13 +246,13 @@ function ResourceCard({ resource }: { resource: Resource }) {
   );
 }
 
-function TagLink({ to, selected, children }: { to: string; selected: boolean; children: React.ReactNode }) {
+function TagLink({ to, selected, small, children }: { to: string; selected: boolean; small?: boolean; children: React.ReactNode }) {
   return (
     <Link
       to={to}
       preventScrollReset
       aria-current={selected ? "true" : undefined}
-      className={`flex min-h-11 items-center rounded-full border px-4 text-[15px] font-semibold transition-colors duration-150 ${
+      className={`flex items-center gap-1 rounded-full border font-semibold transition-colors duration-150 ${small ? "min-h-9 px-3 text-[14px]" : "min-h-11 px-4 text-[15px]"} ${
         selected ? "border-brand bg-brand text-white" : "border-line-strong bg-white text-ink hover:border-brand hover:text-brand"
       }`}
     >

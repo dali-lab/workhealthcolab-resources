@@ -28,7 +28,11 @@ model PublicResource {
   description String?
   updated_at  DateTime
   // Tag names, A to Z.
-  tags        String[]
+  tags          String[]
+  // From the partner's resource sheet, as entered.
+  category      String?
+  contact       String?
+  resource_type String?
 
   @@map("public_resources")
 }
@@ -42,6 +46,11 @@ model Resource {
   title            String
   url              String
   description      String?
+  // From the partner's resource sheet, as entered (see the hub's schema).
+  category         String?
+  contact          String?
+  resource_type    String?
+  resource_status  String?
   status           ResourceStatus    @default(PENDING)
   rejection_reason String?
   reviewed_at      DateTime?
