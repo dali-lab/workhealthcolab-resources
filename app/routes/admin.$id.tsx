@@ -22,6 +22,8 @@ export async function loader({ request, params }: Route.LoaderArgs) {
       contact: resource.contact,
       resource_type: resource.resource_type,
       resource_status: resource.resource_status,
+      all_states: resource.all_states,
+      states: resource.states as string[],
       tagIds: resource.taggings.map((t) => t.tag.id),
     },
   };

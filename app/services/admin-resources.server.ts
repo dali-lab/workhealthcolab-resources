@@ -1,6 +1,6 @@
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "~/generated/prisma/client";
-import { RESOURCE_TYPES } from "~/lib/resources";
+import { RESOURCE_TYPES, isStateCode, type UsStateCode } from "~/lib/resources";
 import { adminDatabaseUrl } from "./admin.server";
 
 // What the admin portal does to resources. It uses its own database
@@ -27,6 +27,9 @@ export type ResourceInput = {
   contact: string | null;
   resource_type: string | null;
   resource_status: string | null;
+  // Where it applies: every state, or the ones picked.
+  all_states: boolean;
+  states: UsStateCode[];
   tagIds: string[];
 };
 export type ResourceField = "title" | "url" | "description" | "category" | "contact" | "resource_type" | "resource_status";
@@ -117,16 +120,20 @@ export async function parseResource(form: FormData): Promise<{ input: ResourceIn
 
   if (description && description.length > 1000) errors.description = "Keep the description under 1,000 characters.";
   if (category && category.length > 100) errors.category = "Keep the category under 100 characters.";
-  if (contact && contact.length > 500) errors.contact = "Keep the contact information under 500 characters.";
+  if (contact && contact.length > 1000) errors.contact = "Keep the contact information under 1,000 characters.";
   if (resource_type && !(RESOURCE_TYPES as readonly string[]).includes(resource_type)) errors.resource_type = "Pick a resource type from the list.";
   if (resource_status && resource_status.length > 100) errors.resource_status = "Keep the status under 100 characters.";
   if (Object.keys(errors).length) return { input: null, errors };
+
+  // "All states" replaces the list; otherwise the states ticked (real ones, once each).
+  const all_states = form.get("all_states") === "on";
+  const states = all_states ? [] : [...new Set(form.getAll("states").map(String).filter(isStateCode))];
 
   // Only tags that exist.
   const picked = form.getAll("tags").map(String).filter((id) => UUID.test(id));
   const tags = picked.length ? await db().resourceTag.findMany({ where: { id: { in: picked } }, select: { id: true } }) : [];
   return {
-    input: { title, url: url || null, description, category, contact, resource_type, resource_status, tagIds: tags.map((t) => t.id) },
+    input: { title, url: url || null, description, category, contact, resource_type, resource_status, all_states, states, tagIds: tags.map((t) => t.id) },
     errors: null,
   };
 }

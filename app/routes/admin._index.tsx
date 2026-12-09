@@ -2,6 +2,7 @@ import { ExternalLink, Plus } from "lucide-react";
 import { Form, Link, redirect } from "react-router";
 import { requireAdmin } from "~/services/admin.server";
 import { deleteResource, listAllResources, setStatus } from "~/services/admin-resources.server";
+import { statesLabel } from "~/lib/resources";
 import type { Route } from "./+types/admin._index";
 
 // Every resource, whatever its status: add, edit, approve, hide, delete.
@@ -15,6 +16,7 @@ export async function loader({ request }: Route.LoaderArgs) {
       title: r.title,
       url: r.url,
       category: r.category,
+      states: statesLabel(r),
       status: r.status,
       tags: r.taggings.map((t) => t.tag.name).sort((a, b) => a.localeCompare(b)),
     })),
@@ -77,6 +79,7 @@ export default function AdminResources({ loaderData }: Route.ComponentProps) {
               <tr className="border-b border-line bg-canvas text-[13px] text-ink-muted">
                 <th scope="col" className="px-5 py-2.5 font-medium">Resource</th>
                 <th scope="col" className="px-3 py-2.5 font-medium">Category</th>
+                <th scope="col" className="px-3 py-2.5 font-medium">States</th>
                 <th scope="col" className="px-3 py-2.5 font-medium">Tags</th>
                 <th scope="col" className="px-3 py-2.5 font-medium">Status</th>
                 <th scope="col" className="px-5 py-2.5">
@@ -105,6 +108,7 @@ export default function AdminResources({ loaderData }: Route.ComponentProps) {
                     )}
                   </td>
                   <td className="max-w-[220px] px-3 py-3 text-[14px] text-ink-soft">{r.category ?? "—"}</td>
+                  <td className="max-w-[200px] px-3 py-3 text-[14px] text-ink-soft">{r.states || "—"}</td>
                   <td className="max-w-[240px] px-3 py-3 text-[14px] text-ink-soft">{r.tags.join(", ") || "—"}</td>
                   <td className="px-3 py-3">
                     <span className={`inline-flex h-6 items-center rounded-full px-2.5 text-[12.5px] font-semibold whitespace-nowrap ${STATUS[r.status].className}`}>

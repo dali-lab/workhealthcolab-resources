@@ -1,5 +1,6 @@
+import { useState } from "react";
 import { Form, Link, useNavigation } from "react-router";
-import { RESOURCE_TYPES } from "~/lib/resources";
+import { RESOURCE_TYPES, US_STATES } from "~/lib/resources";
 
 // The add/edit form in the admin portal.
 
@@ -11,6 +12,8 @@ type Values = {
   contact: string | null;
   resource_type: string | null;
   resource_status: string | null;
+  all_states: boolean;
+  states: string[];
   tagIds: string[];
 };
 type Errors = Partial<Record<"title" | "url" | "description" | "category" | "contact" | "resource_type" | "resource_status", string>>;
@@ -68,6 +71,8 @@ export function ResourceForm({
         <textarea id="contact" name="contact" rows={3} maxLength={500} defaultValue={values?.contact ?? ""} aria-invalid={errors.contact ? true : undefined} aria-describedby={errors.contact ? "contact-error" : undefined} className="input h-auto py-2 leading-snug" />
       </Field>
 
+      <StatePicker allStates={values?.all_states ?? false} selected={values?.states ?? []} />
+
       <fieldset>
         <legend className="mb-1.5 block text-[14px] font-semibold">
           Tags <span className="font-normal text-ink-muted">(optional)</span>
@@ -104,6 +109,31 @@ export function ResourceForm({
         </Link>
       </div>
     </Form>
+  );
+}
+
+/** Where a resource applies: every state, or the ones ticked. */
+function StatePicker({ allStates, selected }: { allStates: boolean; selected: string[] }) {
+  const [all, setAll] = useState(allStates);
+  return (
+    <fieldset>
+      <legend className="mb-1.5 block text-[14px] font-semibold">
+        States <span className="font-normal text-ink-muted">(optional)</span>
+      </legend>
+      <label className="flex min-h-9 items-center gap-2 text-[14.5px]">
+        <input type="checkbox" name="all_states" checked={all} onChange={(e) => setAll(e.target.checked)} className="size-4 accent-brand" />
+        All states
+      </label>
+      {/* Kept in the form while hidden, so unticking "All states" brings the picks back. */}
+      <div hidden={all} className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-3">
+        {US_STATES.map(([code, name]) => (
+          <label key={code} className="flex min-h-8 items-center gap-2 text-[14px]">
+            <input type="checkbox" name="states" value={code} defaultChecked={selected.includes(code)} className="size-4 accent-brand" />
+            {name}
+          </label>
+        ))}
+      </div>
+    </fieldset>
   );
 }
 

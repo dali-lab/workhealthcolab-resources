@@ -1,10 +1,11 @@
 import { ArrowUpRight, MapPin, Phone, Search } from "lucide-react";
+import { STATE_NAMES, US_STATES, isStateCode } from "~/lib/resources";
 import { Form, Link, data, useNavigation, useSubmit } from "react-router";
-import { categoriesOf, listResources, searchResources, tagsOf, type Resource } from "~/services/resources.server";
+import { categoriesOf, listResources, searchResources, statesInUse, tagsOf, type Resource } from "~/services/resources.server";
 import type { Route } from "./+types/_index";
 
-// The resource library: every resource Work Health CoLab has approved, with
-// search and category (and tag) filters. The list comes ready from the server,
+// The resource library: every resource Work Health CoLab has approved, for the
+// state the visitor picks (?state=IA), with search and category (and tag) filters. The list comes ready from the server,
 // the search box is a plain form (?q=…) and each category or tag is a link
 // (?category=…, ?tag=…), so the page works before, or without, JavaScript.
 
@@ -24,30 +25,51 @@ export async function loader({ request }: Route.LoaderArgs) {
   const params = new URL(request.url).searchParams;
   const q = params.get("q")?.trim() ?? "";
   try {
-    const all = await listResources();
+    // Resources are listed per state, so the visitor picks theirs first. (Until
+    // any resource names a state there's nothing to pick, and everything shows.)
+    const states = await statesInUse();
+    const picked = params.get("state") ?? "";
+    const state = isStateCode(picked) && states.includes(picked) ? picked : null;
+    if (states.length > 0 && !state) {
+      return { ...EMPTY, q, states, unavailable: false };
+    }
+    const all = await listResources(state);
     const categories = categoriesOf(all);
     const tags = tagsOf(all);
     // A category or tag that's since been renamed or removed filters nothing.
     const category = categories.some((c) => c.name === params.get("category")) ? params.get("category") : null;
     const tag = tags.some((t) => t.name === params.get("tag")) ? params.get("tag") : null;
     const resources = searchResources(all, q, category, tag);
-    return { q, category, tag, categories, tags, total: all.length, resources, unavailable: false };
+    return { q, state, states, category, tag, categories, tags, total: all.length, resources, unavailable: false };
   } catch (error) {
     console.error("[resources] couldn't read the library", error);
-    return data(
-      { q, category: null, tag: null, categories: [], tags: [], total: 0, resources: [] as Resource[], unavailable: true },
-      { status: 503 },
-    );
+    return data({ ...EMPTY, q, unavailable: true }, { status: 503 });
   }
 }
 
+const EMPTY = {
+  state: null as string | null,
+  states: [] as string[],
+  category: null as string | null,
+  tag: null as string | null,
+  categories: [] as { name: string; count: number }[],
+  tags: [] as { name: string; count: number }[],
+  total: 0,
+  resources: [] as Resource[],
+};
+
 export default function Library({ loaderData }: Route.ComponentProps) {
-  const { q, category, tag, categories, tags, total, resources, unavailable } = loaderData;
+  const { q, state, states, category, tag, categories, tags, total, resources, unavailable } = loaderData;
+  // States to pick from, A to Z by name; none until resources name states.
+  const stateOptions = US_STATES.filter(([code]) => states.includes(code));
+  const choosing = stateOptions.length > 0 && !state;
+  const stateName = state ? STATE_NAMES[state] : null;
   const filtered = Boolean(q || category || tag);
   // A filter link keeps what's typed in search and the other filter.
   const filterLink = (change: { category?: string | null; tag?: string | null }) => {
     const next = { category, tag, ...change };
     const params = new URLSearchParams();
+    if (state) params.set("state", state);
     if (q) params.set("q", q);
     if (next.category) params.set("category", next.category);
     if (next.tag) params.set("tag", next.tag);
@@ -100,6 +122,27 @@ export default function Library({ loaderData }: Route.ComponentProps) {
             onChange={(event) => submit(event.currentTarget, { replace: true, preventScrollReset: true })}
             className="relative -mt-10 flex flex-wrap items-center gap-4 rounded-2xl border border-line bg-white px-6 py-5 shadow-[0_12px_32px_rgba(30,48,66,0.10)]"
           >
+            {stateOptions.length > 0 && (
+              <div className="flex-[0_1_220px]">
+                <label htmlFor="state" className="sr-only">
+                  Your state
+                </label>
+                <select
+                  id="state"
+                  name="state"
+                  key={state ?? ""}
+                  defaultValue={state ?? ""}
+                  className="h-14 w-full rounded-[10px] border border-line-strong bg-canvas px-4 text-[17px] font-semibold focus:outline-3 focus:outline-offset-2 focus:outline-brand-200"
+                >
+                  <option value="">Choose your state</option>
+                  {stateOptions.map(([code, name]) => (
+                    <option key={code} value={code}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
             <div className="relative min-w-0 flex-[1_1_360px]">
               {category && <input type="hidden" name="category" value={category} />}
               {tag && <input type="hidden" name="tag" value={tag} />}
@@ -117,7 +160,7 @@ export default function Library({ loaderData }: Route.ComponentProps) {
               />
             </div>
             <p role="status" className={`text-[15px] font-semibold text-ink-muted ${searching ? "opacity-60" : ""}`}>
-              {unavailable ? "" : filtered ? `${resources.length} of ${total} ${noun}` : `${total} ${noun}`}
+              {unavailable || choosing ? "" : filtered ? `${resources.length} of ${total} ${noun}` : `${total} ${noun}`}
             </p>
           </Form>
 
@@ -148,6 +191,25 @@ export default function Library({ loaderData }: Route.ComponentProps) {
 
           {unavailable ? (
             <Notice title="The library can't be loaded right now" text="Please try again in a few minutes." />
+          ) : choosing ? (
+            <section aria-labelledby="pick-state" className="rounded-2xl border border-line bg-white px-6 py-8">
+              <h2 id="pick-state" className="text-[22px] font-semibold">
+                Choose your state
+              </h2>
+              <p className="mt-1 text-[16px] text-ink-muted">Resources are listed by state, along with the ones available everywhere.</p>
+              <ul className="mt-5 grid grid-cols-[repeat(auto-fill,minmax(170px,1fr))] gap-2">
+                {stateOptions.map(([code, name]) => (
+                  <li key={code}>
+                    <Link
+                      to={`/?state=${code}`}
+                      className="flex min-h-11 items-center rounded-lg border border-line-strong px-4 text-[15px] font-semibold hover:border-brand hover:text-brand focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-200"
+                    >
+                      {name}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
           ) : total === 0 ? (
             <Notice title="No resources yet" text="Resources will be listed here as our team approves them." />
           ) : resources.length === 0 ? (
@@ -162,10 +224,10 @@ export default function Library({ loaderData }: Route.ComponentProps) {
               }
             >
               <Link
-                to="/"
+                to={state ? `/?state=${state}` : "/"}
                 className="mt-2 inline-flex h-11 items-center rounded-lg border border-line-strong bg-white px-4 text-[15px] font-semibold hover:bg-canvas"
               >
-                {category || tag ? "Show all resources" : "Clear search"}
+                {category || tag ? (stateName ? `Show all resources for ${stateName}` : "Show all resources") : "Clear search"}
               </Link>
             </Notice>
           ) : (

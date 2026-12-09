@@ -8,7 +8,7 @@ It's a small, read-only website. Coaches and admins add and approve resources in
 
 The site reads CoLab's database directly, but only one thing in it:
 
-- The hub owns the database. It defines a view, `public_resources`, that returns approved resources only: `id`, `title`, `url`, `description`, `updated_at`, `tags` (a list of tag names), and `category`, `contact` and `resource_type` from the partner resource sheet.
+- The hub owns the database. It defines a view, `public_resources`, that returns approved resources only: `id`, `title`, `url`, `description`, `updated_at`, `tags` (a list of tag names), `category`, `contact` and `resource_type` from the partner resource sheet, and where it applies: `all_states`, or `states` (a list of postal codes). Visitors pick their state first; they see its resources plus the ones for every state.
 - This site connects as a database role, `resources_reader`, that can read that view and nothing else. It can't see any other table or change anything.
 - `prisma/schema.prisma` here is a partial schema: `PublicResource`, mapped to that view, plus the three resource tables the optional admin portal uses.
 
