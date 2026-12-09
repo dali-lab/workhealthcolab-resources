@@ -145,15 +145,6 @@ function ChooseState({ states, lastState }: { states: string[]; lastState: strin
                   Show resources
                 </button>
               </div>
-              {lastState && (
-                <p className="text-[15px] text-ink-muted">
-                  Last time you chose{" "}
-                  <Link to={`/?state=${lastState}`} className="font-semibold text-brand underline underline-offset-2">
-                    {STATE_NAMES[lastState]}
-                  </Link>
-                  .
-                </p>
-              )}
             </Form>
           </div>
         </div>
