@@ -1,4 +1,4 @@
-import { ArrowUpRight, Check, ChevronDown, Phone } from "lucide-react";
+import { ArrowUpRight, Check, ChevronDown, Download, Phone } from "lucide-react";
 import { Form, Link, data, redirect } from "react-router";
 import { Carry, SiteFooter, TopBar } from "~/components/library";
 import {
@@ -272,8 +272,7 @@ function Health({ answers }: { answers: Answers }) {
 
 /**
  * The suggestions: one column to read down, under what each group helps with.
- * Each resource says why it's here and offers one thing to do; the rest opens
- * on request (a <details>, so it needs no JavaScript).
+ * Each resource says why it's here, how to reach it, and offers one thing to do.
  */
 function Results({ answers, groups, unavailable, email }: { answers: Answers; groups: SuggestionGroup<Resource>[]; unavailable: boolean; email?: Emailed }) {
   const stateName = STATE_NAMES[answers.state];
@@ -320,6 +319,16 @@ function Results({ answers, groups, unavailable, email }: { answers: Answers; gr
 
           <aside aria-label="What next" className="flex flex-col gap-4 lg:sticky lg:top-6">
             <EmailList answers={answers} email={email} />
+            {/* A plain browser download: /get-started.pdf answers with the file, and this page stays. */}
+            <Form method="post" action="/get-started.pdf" reloadDocument className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-5">
+              <Carry answers={answers} names={ALL_ANSWERS} />
+              <h2 className="text-[18px] font-semibold">Save or print this list</h2>
+              <p className="text-[15px] leading-relaxed text-ink-soft">A PDF with every suggestion and its contact details.</p>
+              <button type="submit" className="button-secondary border-brand text-brand">
+                <Download size={17} strokeWidth={2.2} aria-hidden />
+                Download as PDF
+              </button>
+            </Form>
             <div className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-5">
               <h2 className="text-[18px] font-semibold">Not sure where to start?</h2>
               <p className="text-[15px] leading-relaxed text-ink-soft">Pick the one that fits your biggest worry today. You can come back for the others.</p>
@@ -382,26 +391,32 @@ function EmailList({ answers, email }: { answers: Answers; email?: Emailed }) {
   );
 }
 
+const ALL_ANSWERS: (keyof Answers)[] = ["state", "age", "zip", "healthDetails", "conditions", "otherInjury", "difficulties", "otherFactors"];
+
 const idOf = (heading: string) => `group-${heading.toLowerCase().replace(/[^a-z]+/g, "-")}`;
 
-/** One suggested resource: what it is, why it's here, one thing to do, and the rest on request. */
+/** One suggested resource: what it is, why it's here, how to reach it, and one thing to do. */
 function Suggested({ resource, reason, stateName }: { resource: Resource; reason: string; stateName?: string }) {
-  // The description's first sentence is the summary; the rest waits under "Details".
-  const description = resource.description?.trim() ?? "";
-  const summary = description.match(/^.*?[.!?](?=\s|$)/s)?.[0] ?? description;
-  const rest = description.slice(summary.length).trim();
   // A "Call" button only when there's one number: with several, none is the one to ring.
   const phone = phoneCount(resource.contact) === 1 ? phoneIn(resource.contact) : null;
 
   return (
     <li className="flex min-w-0 flex-col gap-2.5 rounded-2xl border border-line bg-white p-5 sm:p-6">
       <h3 className="text-[19px] leading-snug font-semibold">{resource.title}</h3>
-      {summary && <p className="max-w-[80ch] text-[16px] leading-relaxed">{summary}</p>}
+      {resource.description && <p className="max-w-[80ch] text-[16px] leading-relaxed">{resource.description}</p>}
       <p className="text-[15px] leading-relaxed text-ink-soft">{reason}</p>
       <p className="text-[14px] font-semibold text-ink-muted">
         {resource.all_states ? "Available in every state" : stateName ? `Serves ${stateName}` : null}
         {resource.category ? ` · ${resource.category}` : ""}
       </p>
+
+      {resource.contact && (
+        // As the organization gave it: often several numbers, an email or an address.
+        <div className="mt-1 border-t border-line pt-3 [overflow-wrap:anywhere]">
+          <p className="text-[13px] font-bold tracking-wide text-ink-muted uppercase">Contact</p>
+          <p className="mt-1 max-w-[80ch] text-[15px] leading-relaxed whitespace-pre-line text-ink-soft">{resource.contact}</p>
+        </div>
+      )}
 
       {(resource.url || phone) && (
         <div className="mt-1 flex flex-wrap gap-2.5">
@@ -422,26 +437,6 @@ function Suggested({ resource, reason, stateName }: { resource: Resource; reason
         </div>
       )}
 
-      {(rest || resource.contact) && (
-        <details className="mt-1 border-t border-line pt-3">
-          <summary className="flex min-h-11 cursor-pointer items-center rounded-lg text-[15px] font-semibold text-brand hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand">
-            <span className="mr-2 inline-block transition-transform [details[open]_&]:rotate-90" aria-hidden>
-              ›
-            </span>
-            Details and contact options<span className="sr-only">: {resource.title}</span>
-          </summary>
-          <div className="flex flex-col gap-3 pt-2 pb-1 [overflow-wrap:anywhere]">
-            {rest && <p className="max-w-[80ch] text-[16px] leading-relaxed">{rest}</p>}
-            {resource.contact && (
-              // As the organization gave it: often several numbers, an email or an address.
-              <div>
-                <p className="text-[14px] font-bold tracking-wide text-ink-muted uppercase">Contact</p>
-                <p className="mt-1 max-w-[65ch] text-[15px] leading-relaxed whitespace-pre-line text-ink-soft">{resource.contact}</p>
-              </div>
-            )}
-          </div>
-        </details>
-      )}
     </li>
   );
 }
