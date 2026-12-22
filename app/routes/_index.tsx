@@ -1,7 +1,9 @@
-import { ArrowUpRight, ChevronDown, Phone, Search } from "lucide-react";
+import { ChevronDown, Search } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { Form, Link, data, useNavigation, useSubmit } from "react-router";
-import { STATE_NAMES, US_STATES, isStateCode, phoneIn } from "~/lib/resources";
+import { Carry, ResourceGroup, SiteFooter, TopBar } from "~/components/library";
+import { STARTING_ANSWERS } from "~/lib/get-started";
+import { STATE_NAMES, US_STATES, isStateCode } from "~/lib/resources";
 import { categoriesOf, listResources, searchResources, statesInUse, tagsOf, type Resource } from "~/services/resources.server";
 import type { Route } from "./+types/_index";
 
@@ -12,7 +14,6 @@ import type { Route } from "./+types/_index";
 // ready from the server and every control is a plain form or link, so the
 // page works before, or without, JavaScript.
 
-const CONTACT_EMAIL = "info@workhealthcolab.com";
 const STATE_COOKIE = "state";
 
 export function meta({ loaderData: loaded }: Route.MetaArgs) {
@@ -75,44 +76,12 @@ export default function Library({ loaderData }: Route.ComponentProps) {
   return (
     <div className="flex min-h-screen flex-col">
       {choosing ? <ChooseState states={states} lastState={loaderData.lastState} /> : <Results {...loaderData} />}
-      <footer className="mt-auto bg-ink text-white">
-        <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-4 px-6 py-9">
-          <div>
-            <p className="text-[17px] font-semibold">Know a resource that should be here?</p>
-            <p className="mt-1 text-[15px] leading-relaxed text-line-strong">
-              Tell your coach, or write to us. Links go to other organizations' websites.
-            </p>
-          </div>
-          <a
-            href={`mailto:${CONTACT_EMAIL}`}
-            className="inline-flex min-h-11 items-center rounded-lg bg-white px-[18px] text-[15px] font-semibold text-brand hover:bg-brand-soft"
-          >
-            {CONTACT_EMAIL}
-          </a>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }
 
-function TopBar() {
-  return (
-    <div className="flex min-h-[68px] flex-wrap items-center justify-between gap-3">
-      <Link to="/" className="flex min-h-11 items-center gap-2.5">
-        <img src="/colab-logo.png" alt="" className="size-[34px] rounded-[9px] bg-white" />
-        <span className="text-[17px] font-semibold">Work Health CoLab</span>
-      </Link>
-      <a
-        href="https://workhealthcolab.com"
-        className="flex min-h-11 items-center rounded-lg border border-brand-200 px-4 text-[15px] font-semibold hover:bg-brand-mid"
-      >
-        About CoLab
-      </a>
-    </div>
-  );
-}
-
-/** The first screen: one question, then the whole list for people who'd rather scan it. */
+/** The first screen: the first "Getting started" questions, or straight to a state's library. */
 function ChooseState({ states, lastState }: { states: string[]; lastState: string | null }) {
   const options = US_STATES.filter(([code]) => states.includes(code));
   // A to Z, under each first letter.
@@ -136,46 +105,106 @@ function ChooseState({ states, lastState }: { states: string[]; lastState: strin
               Services and information our coaches recommend. Every one is checked by Work Health CoLab before it's
               listed.
             </p>
-            <Form method="get" className="mt-3 flex flex-col gap-3 rounded-2xl bg-white p-5 text-ink shadow-[0_12px_32px_rgba(0,0,0,0.18)]">
-              <label htmlFor="state" className="text-[18px] font-semibold">
-                Which state do you live in?
-              </label>
-              <div className="flex flex-wrap gap-3">
-                <StateSelect options={options} value={lastState} className="flex-[1_1_260px]" />
-                <button type="submit" className="h-14 flex-[1_1_auto] rounded-[10px] sm:flex-none bg-brand px-6 text-[17px] font-semibold text-white hover:bg-brand-dark focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-200">
-                  Show resources
-                </button>
+            {/* The first of the "Getting started" questions; /get-started asks the rest. */}
+            <Form method="post" action="/get-started" className="mt-3 flex flex-col gap-4 rounded-2xl bg-white p-5 text-ink shadow-[0_12px_32px_rgba(0,0,0,0.18)]">
+              <input type="hidden" name="step" value="about" />
+              {/* Empty, except in local development, where the next step comes filled in. */}
+              <Carry answers={STARTING_ANSWERS} names={["healthDetails", "conditions", "otherInjury", "difficulties", "otherFactors"]} />
+              <div>
+                <p className="text-[20px] font-semibold">Get started</p>
+                <p className="mt-0.5 text-[15px] text-ink-muted">A few questions, then we'll suggest resources for you. Your answers aren't saved.</p>
               </div>
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="state" className="text-[16px] font-semibold">
+                  Which state do you live in?
+                </label>
+                <StateSelect options={options} value={lastState ?? (STARTING_ANSWERS.state || null)} />
+              </div>
+              <div className="flex flex-wrap gap-3">
+                <div className="flex flex-[1_1_140px] flex-col gap-1.5">
+                  <label htmlFor="age" className="text-[16px] font-semibold">
+                    Age
+                  </label>
+                  <input id="age" name="age" type="number" inputMode="numeric" min={1} max={120} required defaultValue={STARTING_ANSWERS.age} className={FIELD} />
+                </div>
+                <div className="flex flex-[1_1_140px] flex-col gap-1.5">
+                  <label htmlFor="zip" className="text-[16px] font-semibold">
+                    ZIP code <span className="font-medium text-ink-muted">(optional)</span>
+                  </label>
+                  <input id="zip" name="zip" inputMode="numeric" pattern="[0-9]{5}" maxLength={5} title="5 digits" autoComplete="postal-code" defaultValue={STARTING_ANSWERS.zip} className={FIELD} />
+                </div>
+              </div>
+              <button type="submit" className="h-14 rounded-[10px] bg-brand px-6 text-[17px] font-semibold text-white hover:bg-brand-dark focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-200">
+                Get started
+              </button>
+              {/* Skips the questions: /get-started sends them on to the chosen state's library, with only the state in the address. */}
+              <button type="submit" name="go" value="browse" formNoValidate className="button-quiet -mt-1 whitespace-normal py-2 text-center">
+                Just want to browse? See all resources for your state
+              </button>
             </Form>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-[1280px] px-6 pt-10 pb-[72px]">
-        <h2 className="text-[20px] font-semibold">Or pick from the list</h2>
-        <p className="mt-1 mb-5 text-[16px] text-ink-muted">Each state's page also shows the resources available everywhere.</p>
-        <nav aria-label="States" className="columns-2 gap-8 rounded-2xl border border-line bg-white p-6 sm:columns-3 lg:columns-5">
-          {[...byLetter].map(([letter, group]) => (
-            <div key={letter} className="mb-3.5 break-inside-avoid">
-              <p aria-hidden className="text-[13px] font-bold text-ink-muted">
-                {letter}
-              </p>
-              <ul>
-                {group.map(([code, name]) => (
-                  <li key={code}>
-                    <Link to={`/?state=${code}`} className="flex min-h-9 items-center text-[16px] font-medium hover:text-brand hover:underline">
-                      {name}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </nav>
+      <main className="mx-auto flex w-full max-w-[1280px] flex-col gap-10 px-6 pt-10 pb-[72px]">
+        <section aria-labelledby="how">
+          <h2 id="how" className="text-[24px] font-semibold tracking-tight">
+            How it works
+          </h2>
+          <ol className="mt-4 grid gap-4 md:grid-cols-3">
+            {STEPS.map(([title, text], i) => (
+              <li key={title} className="flex flex-col gap-2 rounded-2xl border border-line bg-white p-6">
+                <span aria-hidden className="flex size-9 items-center justify-center rounded-full bg-brand-soft text-[16px] font-bold text-brand">
+                  {i + 1}
+                </span>
+                <h3 className="text-[18px] font-semibold">{title}</h3>
+                <p className="text-[16px] leading-relaxed text-ink-soft">{text}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        {/* Every state's library, for people who'd rather pick from a list (and for search engines). Closed until asked for. */}
+        <details className="group rounded-2xl border border-line bg-white">
+          <summary className="flex min-h-[68px] cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-6 py-3 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-200 [&::-webkit-details-marker]:hidden">
+            <span>
+              <span className="block text-[18px] font-semibold">Browse by state</span>
+              <span className="block text-[15px] text-ink-muted">Skip the questions and see everything listed for a state.</span>
+            </span>
+            <ChevronDown size={22} strokeWidth={2.2} aria-hidden className="shrink-0 text-brand transition-transform group-open:rotate-180" />
+          </summary>
+          <nav aria-label="States" className="columns-2 gap-8 border-t border-line p-6 sm:columns-3 lg:columns-5">
+            {[...byLetter].map(([letter, group]) => (
+              <div key={letter} className="mb-3.5 break-inside-avoid">
+                <p aria-hidden className="text-[13px] font-bold text-ink-muted">
+                  {letter}
+                </p>
+                <ul>
+                  {group.map(([code, name]) => (
+                    <li key={code}>
+                      <Link to={`/?state=${code}`} className="flex min-h-9 items-center text-[16px] font-medium hover:text-brand hover:underline">
+                        {name}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </nav>
+        </details>
       </main>
     </>
   );
 }
+
+const STEPS = [
+  ["Tell us where you are", "Your state and age, so we look in the right place. A ZIP code is optional."],
+  ["Tell us what's getting in the way", "Your health and what makes work difficult. Tick what fits; skip what doesn't."],
+  ["Get a short list", "Up to six services to start with, each with why we suggested it and how to reach it."],
+] as const;
+
+const FIELD =
+  "h-14 w-full rounded-[10px] border border-line-strong bg-canvas px-4 text-[17px] font-semibold focus:outline-3 focus:outline-offset-2 focus:outline-brand-200";
 
 function StateSelect({ options, value, className = "" }: { options: readonly (readonly [string, string])[]; value: string | null; className?: string }) {
   return (
@@ -374,64 +403,6 @@ function CategoryLink({ to, selected, name, count }: { to: string; selected: boo
       <span>{name}</span>
       <span className="font-medium text-ink-muted">{count}</span>
     </Link>
-  );
-}
-
-function ResourceGroup({ title, note, resources }: { title?: string; note?: string; resources: Resource[] }) {
-  return (
-    <section className="overflow-hidden rounded-2xl border border-line bg-white">
-      {title && (
-        <div className="px-6 py-[18px]">
-          <h2 className="text-[20px] font-semibold">{title}</h2>
-          {note && <p className="mt-0.5 text-[15px] text-ink-muted">{note}</p>}
-        </div>
-      )}
-      <ul>
-        {resources.map((resource, i) => (
-          <ResourceItem key={resource.id} resource={resource} first={!title && i === 0} />
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-/** One resource: what it is, how to reach it in full, and the two things to do about it. */
-function ResourceItem({ resource, first }: { resource: Resource; first: boolean }) {
-  const phone = phoneIn(resource.contact);
-  return (
-    <li className={`flex flex-col gap-2 px-6 py-[22px] ${first ? "" : "border-t border-line"}`}>
-      {(resource.category || resource.resource_type) && (
-        <p className="text-[13px] font-bold tracking-wide text-ink-muted uppercase">
-          {[resource.category, resource.resource_type].filter(Boolean).join(" · ")}
-        </p>
-      )}
-      <h3 className="text-[19px] leading-snug font-semibold">{resource.title}</h3>
-      {resource.description && <p className="max-w-[68ch] text-[16px] leading-relaxed">{resource.description}</p>}
-      {resource.contact && (
-        // As the organization gave it: often several numbers, an email or an address.
-        <p className="max-w-[68ch] text-[15px] leading-relaxed whitespace-pre-line text-ink-soft">
-          <span className="sr-only">Contact: </span>
-          {resource.contact}
-        </p>
-      )}
-      {(resource.url || phone) && (
-        <div className="mt-1.5 flex flex-wrap gap-2.5">
-          {resource.url && (
-            <a href={resource.url} target="_blank" rel="noreferrer noopener" className="button-primary">
-              Visit {resource.host}
-              <ArrowUpRight size={17} strokeWidth={2.2} aria-hidden />
-              <span className="sr-only">(opens in a new tab)</span>
-            </a>
-          )}
-          {phone && (
-            <a href={phone.href} className="button-secondary border-brand text-brand">
-              <Phone size={16} strokeWidth={2.2} aria-hidden />
-              Call {phone.label}
-            </a>
-          )}
-        </div>
-      )}
-    </li>
   );
 }
 

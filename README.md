@@ -66,6 +66,9 @@ It's a [React Router](https://reactrouter.com) app in framework mode with file-b
 ```
 app/
   routes/_index.tsx              the library page (loader + UI)
+  routes/get-started.tsx         the "Getting started" questions and the suggestions (nothing is saved)
+  lib/get-started.ts             the questions, and the placeholder matching behind the suggestions
+  components/library.tsx         what the library's pages share: top bar, resource list, footer
   routes/admin*.tsx              the admin portal: sign-in, list, add, edit
   services/resources.server.ts   reads and searches resources (public pages)
   services/db.server.ts          the read-only Prisma client

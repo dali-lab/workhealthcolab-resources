@@ -80,3 +80,8 @@ export function phoneIn(contact: string | null): { label: string; href: string }
   const short = contact.match(/(?<![\d-])(988|211|911)(?![\d-])/);
   return short ? { label: short[1], href: `tel:${short[1]}` } : null;
 }
+
+/** How many full US phone numbers the contact text holds: with several, none is "the" number to call. */
+export function phoneCount(contact: string | null) {
+  return contact?.match(/\(?\d{3}\)?[\s.-]?\d{3}[\s.-]\d{4}(?!\d)/g)?.length ?? 0;
+}
